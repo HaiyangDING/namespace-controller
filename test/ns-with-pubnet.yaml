@@ -1,6 +1,0 @@
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: web-portal
-  labels:
-    namespaceclass.platform.akuity.io/name: public-network

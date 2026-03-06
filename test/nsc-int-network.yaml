@@ -1,0 +1,28 @@
+apiVersion: platform.akuity.io/v1alpha1
+kind: NamespaceClass
+metadata:
+  name: internal-network
+spec:
+  resources:
+    - apiVersion: networking.k8s.io/v1
+      kind: NetworkPolicy
+      metadata:
+        name: allow-internal-only
+      spec:
+        podSelector: {}               # all pods in the namespace
+        policyTypes:
+          - Ingress
+          - Egress
+        ingress:
+          - from:
+              - podSelector: {}      # allow ingress only from pods in the same namespace
+        egress:
+          - to:
+              - podSelector: {}      # allow egress only to pods in the same namespace
+    # - apiVersion: v1    # this configmap is used to test when new resource is added to nsclass, it will be deployed in the managed namespace.
+    #   kind: ConfigMap
+    #   metadata:
+    #     name: internal-network-configmap
+    #   data:
+    #     mode: "internal"
+    #     description: "Config for internal network policy"
