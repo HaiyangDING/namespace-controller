@@ -1,0 +1,16 @@
+apiVersion: platform.akuity.io/v1alpha1
+kind: NamespaceClass
+metadata:
+  name: public-network
+spec:
+  resources:
+    - apiVersion: networking.k8s.io/v1
+      kind: NetworkPolicy
+      metadata:
+        name: allow-public-egress
+      spec:
+        podSelector: {}               # all pods in the namespace
+        policyTypes:
+          - Egress
+        egress:
+          - {}                        # allow all egress (all IPs, all ports)
