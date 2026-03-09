@@ -2,6 +2,10 @@
 
 Record how the test is done.
 
+* Test 1: network policy should be created after the namespace is deployed automatically.
+* Test 2: Once a new resource is added to a `namespaceclass`, the resource should be deployed to managed namespace automatically.
+* Test 3: Once a namespace switchese from one namespaceclass to another, resources should be updated too.
+
 ```bash
 # make sure the controller pod is running
 minikube-user@iZmj7178nwsb9cimbsy7ekZ:~$ mk -nkube-system get pod | grep namespace
@@ -94,4 +98,42 @@ minikube-user@iZmj7178nwsb9cimbsy7ekZ:~/go/src/namespace-controller$ mk -n test-
 NAME                         DATA   AGE
 internal-network-configmap   2      5s
 kube-root-ca.crt             1      105s
+
+# Test 3: change namespaceclass for a namespace (change ns test-ns-public-net's nsc from public-network to internal-network)
+# Check status
+minikube-user@iZmj7178nwsb9cimbsy7ekZ:~/go/src/namespace-controller$ mk get ns test-ns-public-net --show-labels
+NAME                 STATUS   AGE   LABELS
+test-ns-public-net   Active   60m   kubernetes.io/metadata.name=test-ns-public-net,namespaceclass.platform.akuity.io/name=public-network
+minikube-user@iZmj7178nwsb9cimbsy7ekZ:~/go/src/namespace-controller$ mk get netpol -n test-ns-public-net
+NAME                  POD-SELECTOR   AGE
+allow-public-egress   <none>         60m
+minikube-user@iZmj7178nwsb9cimbsy7ekZ:~/go/src/namespace-controller$ mk get cm -n test-ns-public-net
+NAME               DATA   AGE
+kube-root-ca.crt   1      60m
+
+# change namespaceclass
+minikube-user@iZmj7178nwsb9cimbsy7ekZ:~/go/src/namespace-controller$ mk label namespace test-ns-public-net namespaceclass.platform.akuity.io/name=internal-network
+error: 'namespaceclass.platform.akuity.io/name' already has a value (public-network), and --overwrite is false
+minikube-user@iZmj7178nwsb9cimbsy7ekZ:~/go/src/namespace-controller$ mk label namespace test-ns-public-net namespaceclass.platform.akuity.io/name=internal-network --overwrite
+namespace/test-ns-public-net labeled
+minikube-user@iZmj7178nwsb9cimbsy7ekZ:~/go/src/namespace-controller$ mk get cm -n test-ns-public-net
+NAME                         DATA   AGE
+internal-network-configmap   2      9s
+kube-root-ca.crt             1      63m
+minikube-user@iZmj7178nwsb9cimbsy7ekZ:~/go/src/namespace-controller$ mk get netpol -n test-ns-public-net
+NAME                  POD-SELECTOR   AGE
+allow-internal-only   <none>         14s
+```
+
+## Appendix
+
+```bash
+# switch to minikube env
+eval $(minikube -p minikube docker-env)
+
+# build image
+docker build -t namespaceclass-controller:dev .
+
+# update pod
+mk -n kube-system rollout restart deploy/namespaceclass-controller
 ```
